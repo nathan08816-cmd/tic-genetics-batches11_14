@@ -23,7 +23,7 @@ The comprehensive intermediate audit retains all 14,124 variants and their evide
 - Genotype DP ≥ 10, GQ ≥ 20, ALT reads ≥ 4; heterozygous ALT fraction 0.25–0.75, reference ≤ 0.05, homozygous ALT ≥ 0.80. Nine contamination-proxy samples masked.
 - Internal cohort AF ≤ 0.015; maximum available gnomAD v4.1 AF < 0.001 with `gnomad_AN > 0` and joint `FILTER=PASS`.
 - Missing gnomAD evidence, low-complexity/segmental-duplication regions and non-autosomal cases are reviewed; an affected carrier is required. Strict segregation is supporting evidence, not mandatory.
-- ClinVar shortlist: exact `Pathogenic` or `Likely_pathogenic` labels among PASS variants; combined labels tracked separately.
+- ClinVar shortlist: exact `Pathogenic` or `Likely_pathogenic` labels among PASS variants.
 
 ## Filter classifications
 
