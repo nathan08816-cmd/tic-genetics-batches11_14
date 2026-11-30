@@ -45,5 +45,3 @@ cp config/paths.env.example config/paths.env
 bash workflow.sh --check
 bash workflow.sh --clinvar
 ```
-
-This repository documents the historical analysis scripts and results. Public copies omit private paths, sample identifiers and email output. The finalizer classifications and ClinVar shortlist were reproduced from saved intermediate data, not by repeating upstream sequencing and annotation. The original site splitting did not left-normalize indels; ClinVar classifications are not necessarily Tourette-related, and de novo genotype patterns require read-level confirmation. Participant-level inputs and detailed results remain on the lab server.
