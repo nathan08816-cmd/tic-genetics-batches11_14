@@ -1,6 +1,5 @@
 # Input and output locations
 
-Paths below use the original server project structure recorded in the November 24 inventory, November 29 source manifest and November 10 run manifests. Personal directory prefixes are represented by three local configuration variables (`PROJECT_ROOT`, `SOURCE_DATA_DIR`, `ANNOTATION_ROOT`).
 
 | Variable | Directory |
 |---|---|
