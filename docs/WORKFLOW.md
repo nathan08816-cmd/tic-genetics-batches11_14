@@ -47,7 +47,7 @@ python3 scripts/05_clinvar_priority/filter_clinvar_plp_pass.py \
   --audit "$FINAL_V41_AUDIT" --events "$FAMILY_EVENTS" --outdir "$CLINVAR_OUTDIR"
 ```
 
-Exact Pathogenic and Likely_pathogenic PASS labels only; combined labels separate. Outputs: `ClinVar_P_or_LP_PASS_Variants.tsv` (331), `ClinVar_P_or_LP_PASS_Genes.tsv` (304). Gene summaries count distinct affected families; carrier observations are variant-person observations. The original extraction splits genes on semicolons; none of the 331 selected variants has comma-separated symbols.
+Outputs: `ClinVar_P_or_LP_PASS_Variants.tsv` (331), `ClinVar_P_or_LP_PASS_Genes.tsv` (304). Gene summaries count distinct affected families; carrier observations are variant-person observations. The original extraction splits genes on semicolons; none of the 331 selected variants has comma-separated symbols.
 
 ## 6. Trio and historical gene analyses
 
