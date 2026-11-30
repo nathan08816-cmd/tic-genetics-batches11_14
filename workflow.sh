@@ -6,11 +6,10 @@ help() { cat <<'USAGE'
 Usage:
   bash workflow.sh --show       List all stages and report their scope
   bash workflow.sh --check      Verify required paths from config/paths.env
-  bash workflow.sh --clinvar    Write PASS P/LP shortlist plus a separate P/LP REVIEW table
+  bash workflow.sh --clinvar    Run the original ClinVar P/LP extraction
   bash workflow.sh --help
 
-No automatic full pipeline run. Historic scripts require human review and
-confirmed local paths. For ClinVar stage, FINAL_V41_AUDIT, FAMILY_EVENTS,
+No automatic full pipeline run. Use the stage-specific scripts for upstream processing. For ClinVar stage, FINAL_V41_AUDIT, FAMILY_EVENTS,
 CLINVAR_OUTDIR must be set in the ignored config/paths.env.
 USAGE
 }
@@ -22,7 +21,7 @@ show() { cat <<'STAGES'
 05  Exact ClinVar Pathogenic/Likely_pathogenic and gene aggregation
 06  Targeted trio source VCF QC (preliminary, NOT read-level confirmation)
 07  Historical NDD overlap, recurrence and gene-level reviews
-See docs/WORKFLOW.md for historical commands and paths requiring verification.
+See docs/WORKFLOW.md for historical commands and recorded paths.
 STAGES
 }
 load_config(){
@@ -52,7 +51,7 @@ case "${1:---help}" in
   --clinvar)
     load_config;check_clinvar
     python3 "$REPO/scripts/05_clinvar_priority/filter_clinvar_plp_pass.py" \
-      --audit "$FINAL_V41_AUDIT" --events "$FAMILY_EVENTS" --outdir "$CLINVAR_OUTDIR" --include-review
+      --audit "$FINAL_V41_AUDIT" --events "$FAMILY_EVENTS" --outdir "$CLINVAR_OUTDIR"
     ;;
   *) help;exit 2;;
 esac

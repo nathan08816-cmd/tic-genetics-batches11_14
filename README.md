@@ -1,62 +1,49 @@
 # TIC Genetics: Batches 11–14 Variant Analysis
 
-Rare loss-of-function (LoF) and coding-splicing variant analysis of joint-called exomes (GRCh38).
+Rare predicted loss-of-function (LoF) and coding-splicing variants in joint-called exomes (GRCh38).
 
 ## Workflow
 
-```text
-Joint-called VCF + pedigrees
-  → Site QC (bcftools) and functional annotation (ANNOVAR)
-  → LoF/splicing selection, genotype QC, internal AF, family evidence
-  → gnomAD v4.1 (echtvar), ClinVar and genomic-region flags (vcfanno)
-  → Frequency/quality screening: PASS, REVIEW, EXCLUDE
-  → ClinVar Pathogenic or Likely pathogenic variant and gene lists (PASS and REVIEW separate)
-```
-
-| Step | Script folder | Main output |
+| Stage | Script folder | Output |
 |---|---|---|
-| 1. Site QC and ANNOVAR | `scripts/01_site_qc/` | Split-ALT annotated VCF |
-| 2. LoF and family | `scripts/02_lof_and_family/` | Variant and family-event tables |
-| 3. Local annotations | `scripts/03_local_annotation/` | gnomAD v4.1 and ClinVar evidence |
-| 4. Candidate filtering | `scripts/04_local_v41_filter/` | PASS/REVIEW/EXCLUDE tables |
-| 5. ClinVar shortlist | `scripts/05_clinvar_priority/` | Pathogenic/Likely pathogenic variants and genes |
-| Additional | `scripts/06_trio_validation/`, `scripts/07_gene_analysis_historical/` | Trio and exploratory gene reviews |
-| Diagnostics | `scripts/08_diagnostics/` | Aggregate frequency/ClinVar QC checks |
+| 01 | `scripts/01_site_qc/` | Site-QC, split-ALT and ANNOVAR VCFs |
+| 02 | `scripts/02_lof_and_family/` | LoF variants, genotype QC and family evidence |
+| 03 | `scripts/03_local_annotation/` | Local gnomAD/ClinVar annotations and comprehensive intermediate audit |
+| 04 | `scripts/04_local_v41_filter/` | Final PASS/REVIEW/EXCLUDE audit and gene/variant tables |
+| 05 | `scripts/05_clinvar_priority/` | ClinVar Pathogenic or Likely pathogenic shortlist |
+| 06 | `scripts/06_trio_validation/` | Targeted source-VCF genotype checks |
+| 07 | `scripts/07_gene_analysis_historical/` | Earlier NDD overlap, recurrence and de novo reviews |
 
-## Historical audit generator
+The comprehensive intermediate audit retains all 14,124 variants and their evidence. Stage 04 reclassifies this audit using local gnomAD v4.1 only; older API and ANNOVAR frequency decisions are not final filtering criteria.
 
-`scripts/03_local_annotation/historical_audit/one_run_jointcall_finalizer.py` creates the comprehensive intermediate audit used by the later gnomAD v4.1 finalizer. This historical script uses earlier API/ANNOVAR frequency checks; **its candidate classifications are superseded by Stage 04**. Source genetic data and detailed candidate tables remain on the lab server.
+## Parameters
 
-## Main parameters
-
-- Site `FILTER=PASS`; SNP VQSLOD ≥ −3.4427, indel VQSLOD ≥ 2.4465; capture interval ±20 bp.
-- Frameshift insertion/deletion, stopgain, stoploss, or coding-splicing; exclude ncRNA-splicing-only.
-- Genotype DP ≥ 10, GQ ≥ 20, ALT reads ≥ 4; heterozygous ALT fraction 0.25–0.75.
-- Internal cohort AF ≤ 0.015; maximum observed gnomAD v4.1 AF < 0.001, gnomAD `FILTER=PASS`, AN > 0.
-- Missing gnomAD observations, low-complexity/segmental-duplication regions, and non-autosomal cases go to `REVIEW`. `AC0` is not treated as verified rarity. Joint quality failures remain excluded under the original policy, with source-specific `AC0` cases reported separately for reassessment.
-- ClinVar shortlist includes **exact** `Pathogenic` or `Likely_pathogenic` labels; combined classifications are separate.
+- Yale `FILTER=PASS`; Twist target intervals ±20 bp; VQSLOD SNP ≥ −3.4427, indel ≥ 2.4465. Multiallelic records split using `bcftools norm -m -any`.
+- ANNOVAR hg38 RefGene: frameshift insertion/deletion, stopgain, stoploss and coding-splicing; exclude ncRNA-splicing-only.
+- Genotype DP ≥ 10, GQ ≥ 20, ALT reads ≥ 4; heterozygous ALT fraction 0.25–0.75, reference ≤ 0.05, homozygous ALT ≥ 0.80. Nine contamination-proxy samples masked.
+- Internal cohort AF ≤ 0.015; maximum available gnomAD v4.1 AF < 0.001 with `gnomad_AN > 0` and joint `FILTER=PASS`.
+- Missing gnomAD evidence, low-complexity/segmental-duplication regions and non-autosomal cases are reviewed; an affected carrier is required. Strict segregation is supporting evidence, not mandatory.
+- ClinVar shortlist: exact `Pathogenic` or `Likely_pathogenic` labels among PASS variants; combined labels tracked separately.
 
 ## Results
 
-| Stage | Result |
+| Metric | Count |
 |---|---:|
 | Individuals / families | 1,245 / 659 |
-| Starting LoF/splicing alleles | 14,124 |
+| Affected / unaffected / unknown | 699 / 534 / 12 |
+| LoF/coding-splicing variants | 14,124 |
 | PASS / REVIEW / EXCLUDE | 5,067 / 1,324 / 7,733 |
 | PASS genes | 3,829 |
-| ClinVar P/LP PASS shortlist | **331 variants / 304 genes** |
-| Additional ClinVar P/LP REVIEW | **39 variants / 38 genes**, not PASS |
+| ClinVar P/LP PASS variants / genes | 331 / 304 |
+| Preliminary de novo-compatible variants supported by VCF | 4 |
 
-See [workflow commands](docs/WORKFLOW.md), [server paths](docs/PATHS.md), and [script provenance](docs/SOURCE_MAP.md).
+[Commands](docs/WORKFLOW.md) · [Server paths](docs/PATHS.md) · [Source map](docs/SOURCE_MAP.md) · [Aggregate results](results/AGGREGATE_COUNTS.tsv)
 
 ```bash
 cp config/paths.env.example config/paths.env
-# Fill lab-private paths, then:
+# Set local base directories; keep config/paths.env private.
 bash workflow.sh --check
 bash workflow.sh --clinvar
 ```
 
-The ClinVar step preserves the original PASS results and additionally writes a separate REVIEW table.
-The historical counts above have **not** been recalculated after reference-based indel normalization. New QC runs require the exact GRCh38 FASTA (`REFERENCE_FASTA`) and downstream reannotation.
-
-**Reproducibility limits:** The upstream generator of `ALL_14124_COMPLETE_AUDIT.tsv`, the lab-specific vcfanno configuration/gnomAD archive, and sample QC/pedigree generation are not in this repository. An end-to-end run still needs those lab-only dependencies. This is filtering and annotation, not a statistical association test or causal interpretation. ClinVar P/LP may refer to diseases unrelated to Tourette. No participant-level data is included. Obtain lab approval before sharing the repository outside authorized collaborators.
+This repository documents the historical analysis scripts and results. Public copies omit private paths, sample identifiers and email output. The finalizer classifications and ClinVar shortlist were reproduced from saved intermediate data, not by repeating upstream sequencing and annotation. The original site splitting did not left-normalize indels; ClinVar classifications are not necessarily Tourette-related, and de novo genotype patterns require read-level confirmation. Participant-level inputs and detailed results remain on the lab server.

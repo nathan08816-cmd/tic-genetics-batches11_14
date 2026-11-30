@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Historical QC/annotation/internal-AF/segregation audit generator.
+"""One-run, fail-closed QC/annotation/internal-AF/segregation candidate finalizer.
 
 No external API calls. No changes to input data or existing directories.
 Produces concise 9-column gene and 15-column allele TSVs, a full QC audit,
@@ -8,28 +8,26 @@ Existing gnomAD 'prior rare' results remain REVIEW until independently verified.
 
 Requires a 14,124-allele exact ANNOVAR TSV, the original filtered split-ALT VCF,
 original 02_lof_family_screen.py, October 14 phenotype file, sample QC and
-unrelated subset, and the merged gnomAD/family table. Requires lab-only inputs.
+unrelated subset, and the merged gnomAD/family table. Run from Rutgers server.
 """
 from __future__ import annotations
-import argparse, collections, csv, gzip, hashlib, importlib.util, json, math, os, re, sys, textwrap
+import os, argparse, collections, csv, gzip, hashlib, importlib.util, json, math, re, sys, textwrap
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Historical intermediate-audit stage. Its original gnomAD/API and ANNOVAR
-# frequency decisions are superseded by the local v4.1 filtering stage.
-# Every path can be overridden with a command-line argument.
-ROOT = Path(os.environ.get('PROJECT_ROOT', '/path/to/TS_ANNOVAR_analysis'))
-SUB = ROOT / 'filtering/family_batches11_14'
-DATA = Path(os.environ.get('SOURCE_DATA_DIR', '/path/to/jointcall_inputs'))
-DEF_MERGED = ROOT / 'JointCall_Configured_Local_gnomAD_20261110/all_jointcall_variants_merged.tsv.gz'
-DEF_ANNOT = SUB / 'lof_joint_20261026/results/batch11_style_ClinVar_NDD_20261027/batch1114_ALL_14124_LoF_splicing_review.tsv.gz'
-DEF_VCF = SUB / 'lof_joint_20261026/results/batch1114_lof_QCsite_candidates.with_genotypes.vcf.gz'
-DEF_QC = DATA / 'sample_qc/sample_qc.tsv'
-DEF_UNREL = DATA / 'sample_qc/unrelated_samples.txt'
-DEF_PHENO = ROOT / 'family_structure/inputs/phenotypes.xlsx'
-DEF_ORIG = SUB / 'scripts/02_lof_family_screen.py'
-DEF_GNOMAD = ROOT / 'JointCall_Configured_Local_gnomAD_20261110/gnomad_v4_results.tsv'
-DEF_EVENTS = ROOT / 'JointCall_Configured_Local_gnomAD_20261110/all_family_carrier_events.tsv.gz'
+ROOT = Path(os.environ.get('PROJECT_ROOT', '/path/to/project'))
+SOURCE_DATA_DIR = Path(os.environ.get('SOURCE_DATA_DIR', '/path/to/source'))
+PACKAGE = ROOT/'JointCall_Configured_Local_gnomAD_20261110'
+SUB = ROOT/'filtering/family_batches11_14'
+DEF_MERGED = PACKAGE/'all_jointcall_variants_merged.tsv.gz'
+DEF_ANNOT = SUB/'lof_joint_20261026/results/batch11_style_ClinVar_NDD_20261027/batch1114_ALL_14124_LoF_splicing_review.tsv.gz'
+DEF_VCF = SUB/'lof_joint_20261026/results/batch1114_lof_QCsite_candidates.with_genotypes.vcf.gz'
+DEF_QC = SOURCE_DATA_DIR/'sample_qc/sample_qc.tsv'
+DEF_UNREL = SOURCE_DATA_DIR/'sample_qc/unrelated_samples.txt'
+DEF_PHENO = ROOT/'family_structure/inputs/2026-10-14_PhenotypeData&Criteria_Grant_All.xlsx'
+DEF_ORIG = SUB/'scripts/02_lof_family_screen.py'
+DEF_GNOMAD = PACKAGE/'gnomad_v4_results.tsv'
+DEF_EVENTS = PACKAGE/'all_family_carrier_events.tsv.gz'
 MISSING = {'', '.', 'na', 'n/a', 'nan', 'none', 'null', 'not queried'}
 GENES = ['Gene','Candidate_Variants','Variant_Types','Affected_Carriers','Unaffected_Carriers',
          'Affected_Families','Strict_Segregation_Variants','Lowest_gnomAD_AF','ClinVar_Summary']
@@ -150,8 +148,8 @@ def main():
     ap.add_argument('--gnomad',type=Path,default=DEF_GNOMAD)
     ap.add_argument('--family-events',type=Path,default=DEF_EVENTS)
     ap.add_argument('--refreshed-gnomad',type=Path,help='Optional independently re-queried prior variants, same schema as gnomad_v4_results.tsv')
-    ap.add_argument('--local-flags',type=Path,help='Output of gnomad_flag_evidence_from_vcf.py based on lab-local echtvar/vcfanno reference mappings')
-    ap.add_argument('--allow-no-local-flags',action='store_true',help='Emit provisional lists without required local flag verification; default keeps otherwise passing variants in REVIEW')
+    ap.add_argument('--local-flags',type=Path,help='Output of gnomad_flag_evidence_from_vcf.py based on local echtvar/vcfanno reference mappings')
+    ap.add_argument('--allow-no-local-flags',action='store_true',help='Emit provisional lists without PI-requested local flag verification; default keeps otherwise passing variants in REVIEW')
     ap.add_argument('--outdir',type=Path,default=SUB/'final_candidate_analysis_20261110')
     ap.add_argument('--internal-af-cutoff',type=float,default=.015)
     ap.add_argument('--external-af-cutoff',type=float,default=.001)
@@ -200,7 +198,7 @@ def main():
     log(f'Loaded {len(query):,} available gnomAD query results')
     # Additional local gnomAD FILTER evidence from echtvar/vcfanno. We do not infer
     # source FILTER semantics; this file must have been generated from exact field
-    # names verified against lab documentation. API/local conflicts => REVIEW.
+    # names verified against the lab reference documentation. API/local conflicts => REVIEW.
     local={}
     if a.local_flags:
         for r in tsv_rows(a.local_flags):
@@ -492,8 +490,8 @@ def main():
     tiers=collections.Counter(r['Segregation'] for r in candidates)
     sizes=collections.Counter('1' if sum(c.values())==1 else '2' if sum(c.values())==2 else '3' if sum(c.values())==3 else '4+' for c in family_data.values())
     a.outdir.mkdir(parents=True,exist_ok=True)
-    write_tsv(a.outdir/'jointcall_candidate_variants_for_dr_xing.tsv',ALLELES,candidates)
-    write_tsv(a.outdir/'jointcall_candidate_genes_for_dr_xing.tsv',GENES,genes_all)
+    write_tsv(a.outdir/'jointcall_candidate_variants_pass_and_review.tsv',ALLELES,candidates)
+    write_tsv(a.outdir/'jointcall_candidate_genes_pass_and_review.tsv',GENES,genes_all)
     write_tsv(a.outdir/'jointcall_candidate_variants_final_verified.tsv',ALLELES,passing)
     write_tsv(a.outdir/'jointcall_candidate_genes_final_verified.tsv',GENES,genes_pass)
     # Matching the agreed 9-column gene and 15-column variant final-filter file names.
@@ -507,7 +505,7 @@ def main():
     write_tsv(a.outdir/'family_summary.tsv',['Family_ID','Sequenced_Individuals','Affected','Unaffected','Unknown'],[
         {'Family_ID':fam,'Sequenced_Individuals':sum(c.values()),'Affected':c['affected'],'Unaffected':c['unaffected'],'Unknown':c['unknown']}
         for fam,c in sorted(family_data.items())])
-    # Generate concise methods/results and email using this run's real counts only.
+    # Generate concise methods/results using this run's real counts only.
     n_prior=sum(1 for k,r in merged.items() if r.get('gnomAD_final_decision')=='PRIOR_RARE_PASS_NOT_REQUERIED' and k not in query)
     newcounts=collections.Counter(x['Gnomad_Decision'] for x in tsv_rows(a.gnomad))
     date=datetime.now().strftime('%B %d, %Y')
@@ -539,7 +537,7 @@ def main():
        excluded when full joint-call AF > {a.internal_af_cutoff}.
        Also reported unrelated, unaffected, and unaffected-unrelated AF in complete audit.
        The original 0.015 threshold was exploratory; unaffected-only primary filtering
-       was not applied.
+       was not substituted in the historical analysis.
     5. External gnomAD v4 max population/callset AF threshold < {a.external_af_cutoff};
        filter low-quality gnomAD sites; checked both legacy ANNOVAR popmax fields when supplied.
        Missing fields and gnomAD not-found cases are not interpreted as zero frequency.
@@ -572,7 +570,7 @@ def main():
     Sex/other chromosome alleles remain REVIEW pending ploidy/QC interpretation.
     No external database calls were performed by this finalizer.
     This package does not independently rerun Yale's VQSR, annotation, or full VCF creation.
-    Review prior gnomAD decisions and confirm internal AF policy before calling
+    Review prior gnomAD decisions and confirm internal AF policy with the PI before calling
     the complete PASS+REVIEW table a fully final disease-gene list.
     ''')
     (a.outdir/'METHODS_AND_FAMILY_RESULTS.md').write_text(summary,encoding='utf-8')
@@ -592,7 +590,6 @@ def main():
     print('\n' + '='*68)
     log(f'COMPLETE: PASS {len(passing):,}, REVIEW {len(reviewing):,}, EXCLUDE {audit_count["EXCLUDE"]:,}; '+
         f'priority candidates {len(candidates):,} variants in {len(genes_all):,} genes')
-    log('Historical audit complete; final candidate status requires the local v4.1 reclassification stage.')
 
 if __name__=='__main__':
     try:main()

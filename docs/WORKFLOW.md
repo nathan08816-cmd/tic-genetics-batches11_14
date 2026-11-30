@@ -1,100 +1,66 @@
-# Workflow and commands
+# Analysis workflow
 
-Commands below describe the executed approach. Set all paths to their lab-local locations and run on new output directories; do not overwrite completed analyses.
+The commands below use the original server scripts and recorded input/output locations. Existing output directories are retained; do not overwrite completed runs.
 
-| Stage | Inputs | Operation | Outputs |
-|---|---|---|---|
-| 1. Site QC | Joint VCF, VQSR scores, capture intervals | Site PASS, VQSLOD, split ALT | Site-QC VCF |
-| 2. ANNOVAR | Site-QC VCF, RefGene | Gene and consequence annotation | Multianno VCF |
-| 3. Family screen | Genotype VCF, phenotypes, sample QC | DP/GQ/allele balance; family segregation and internal AF | 14,124-allele audit and family events |
-| 4. Local annotation | LoF-site VCF, gnomAD v4.1, ClinVar | echtvar and vcfanno; exact allele matching | Local evidence TSV |
-| 5. Final filtering | QC audit, evidence, genotype VCF | AF, quality, region and carrier filters | 5,067 PASS / 1,324 REVIEW / 7,733 EXCLUDE |
-| 6. ClinVar shortlist | Final audit and family events | Exact Pathogenic/ Likely_pathogenic labels | 331 variants / 304 genes |
-
-The historical intermediate audit (`ALL_14124_COMPLETE_AUDIT.tsv`) was generated with
-`scripts/03_local_annotation/historical_audit/one_run_jointcall_finalizer.py` using the merged variant table, ANNOVAR records, genotype VCF,
-phenotype and sample QC files, family events, and gnomAD/local-flag evidence.
-Its original filtering decisions are **not** the final v4.1 results.
-The original source paths are recorded in `docs/PATHS.md`.
-
-Use `python3 scripts/03_local_annotation/historical_audit/one_run_jointcall_finalizer.py --help` for input flags. The script requires
-lab-local data and is not invoked by `workflow.sh`.
-
-## Commands
+## 1. Site QC and ANNOVAR
 
 ```bash
-# Set paths on the lab server; config/paths.env must not be committed.
-export PROJECT_ROOT=/private/path/TS_ANNOVAR_analysis
-export SOURCE_DATA_DIR=/private/path/upstream_joint_calls
-export SAMPLE_QC=/private/path/sample_qc.tsv
-export PHENOTYPE_XLSX=/private/path/phenotypes.xlsx
-export ANNOVAR_DIR=/private/path/annovar
-export HUMANDB=/private/path/humandb
-export REFERENCE_FASTA=/private/path/exact_jointcall_GRCh38_reference.fa
-
-# 1. Site QC and 2. RefGene annotation (write to new run directories only)
-PROJECT="$PROJECT_ROOT" DATA="$SOURCE_DATA_DIR" bash scripts/01_site_qc/01_site_qc_and_annovar.sh qc
-PROJECT="$PROJECT_ROOT" DATA="$SOURCE_DATA_DIR" bash scripts/01_site_qc/01_site_qc_and_annovar.sh annotate
-
-# 3. LoF/coding-splicing and family screen
-python3 scripts/02_lof_and_family/02_lof_family_screen.py \
-  --vcf /private/path/splitALT.vcf.gz --annovar-vcf /private/path/multianno.vcf \
-  --phenotype "$PHENOTYPE_XLSX" --data-dir "$SOURCE_DATA_DIR" --outdir /private/new/family_screen
-
-# 4. Local annotations (echtvar + vcfanno)
-bash scripts/03_local_annotation/annotate_local_gnomad_flags.sh \
-  --vcf /private/path/lof_site.vcf.gz --outdir /private/new/local_annotations \
-  --echtvar-archive /private/path/gnomad_v4.1.echtvar.zip \
-  --vcfanno-config /private/path/vcfanno.toml
-# Run gnomad_flag_evidence_from_vcf.py with the INFO mappings confirmed for the reference.
-
-# 5. gnomAD v4.1 finalizer using saved source-audit and local annotations
-SOURCE_RUN=/private/path/completed_prior_run \
-  bash scripts/04_local_v41_filter/run_local_v41_final.sh
-
-# 6. ClinVar shortlist; use filled, ignored config/paths.env
-bash workflow.sh --check
-bash workflow.sh --clinvar
+cd "$PROJECT_ROOT"
+S=filtering/family_batches11_14/scripts
+bash "$S/01_site_qc_and_annovar.sh" qc
+ANNOVAR_DIR="$ANNOVAR_DIR" HUMANDB="$HUMANDB" bash "$S/01_site_qc_and_annovar.sh" annotate
 ```
 
-## Checks before changing the original results
+Inputs: capture-restricted joint VCF and VQSR scores. Retain original Yale PASS and VQSLOD thresholds; split multiallelic records without reference-based left normalization. ANNOVAR uses a synthetic ALT sample for annotation only. Outputs: `lof_joint_20261026/01_vqsr997_950.all_ycga_filters.vcf.gz`, `02_vqsr997_950.originalPASS.vcf.gz`, `03_vqsr997_950.originalPASS.splitALT.vcf.gz`, `04_refgene.hg38_multianno.vcf` and `.txt`.
+
+## 2. LoF, genotype and family screen
 
 ```bash
-# Aggregated diagnostics only (no sample/variant rows are published):
-python3 scripts/08_diagnostics/audit_annotation_summary.py --audit "$FINAL_V41_AUDIT"
-# Unit and synthetic integration checks (no lab data required):
-python3 -m unittest discover -s tests -v
+python3 "$S/02_lof_family_screen.py"
 ```
 
-Stage 01 now requires a reference FASTA and runs `bcftools norm -f` to
-left-normalize indels. **This was not part of the historical output**: running
-this updated step will change some allele keys and requires rebuilding downstream
-annotations, family evidence and gnomAD/ClinVar exact-allele lookups. Never mix
-pre- and post-normalization outputs.
+Select frameshift insertion/deletion, stopgain, stoploss and coding-splicing (exclude ncRNA-splicing-only). Genotype QC: DP ≥ 10, GQ ≥ 20, ALT reads ≥ 4, heterozygote ALT fraction 0.25–0.75, reference ≤ 0.05, homozygous ALT ≥ 0.80. Failed genotypes become no-calls. Nine contamination-proxy samples masked. The LoF genotype VCF and family-screen results are in `lof_joint_20261026/results/`. Pedigree/phenotype and KING evidence support family classification and segregation.
 
-The current ClinVar shortlist also writes a **separate** exact P/LP REVIEW
-variant table. These records are NOT promoted to PASS. In the saved audit, 39
-additional P/LP variants were REVIEW; the original 331 PASS variants and 304
-genes remain unchanged.
+## 3. Local annotation and intermediate audit
 
-Current gnomAD reference quality policy excludes joint-filter failures. The
-source-specific `AC0` subset needs manual interpretation and is reported in
-aggregate diagnostics; it must not be equated with a verified good AF=0 call.
+```bash
+bash JointCall_Configured_Local_gnomAD_20261110/run_final_jointcall_after_local_flags.sh
+```
 
-## QC and interpretation
+The wrapper runs `annotate_local_gnomad_flags.sh` (echtvar gnomAD v4.1, then vcfanno ClinVar/regions), extracts INFO evidence with `gnomad_flag_evidence_from_vcf.py`, and invokes `one_run_jointcall_finalizer.py`. All 14,124 variants are retained in `ALL_14124_COMPLETE_AUDIT.tsv`, with internal AF, carriers, family evidence and original classifications. This historical audit also uses older API/ANNOVAR frequency fields; its classifications are superseded by Stage 04.
 
-- Site: `FILTER=PASS`, capture ±20 bp, VQSLOD SNP ≥ −3.4427 / indel ≥ 2.4465.
-- Genotype: DP ≥ 10, GQ ≥ 20; ALT reads ≥ 4; heterozygous ALT fraction 0.25–0.75; homozygous-ref ALT fraction ≤ 0.05; homozygous-alt ≥ 0.80. Failed calls become missing.
-- Internal AF: ALT alleles / confidently called cohort alleles; exclude > 0.015.
-- gnomAD: maximum available overall/exome/genome/ancestry AF < 0.001, allele number > 0, quality PASS. Unobserved variants remain REVIEW.
-- LCR, segmental duplication and non-autosomal cases remain REVIEW. ClinVar is annotated independently of gnomAD.
-- Segregation is supporting evidence, not a prerequisite for PASS. De novo-compatible genotype patterns require read-level confirmation.
-- The separate ClinVar shortlist includes *exact* `Pathogenic` or `Likely_pathogenic`, regardless of the ClinVar disease association. ClinVar review stars and inheritance are not selection criteria.
+## 4. Final local gnomAD v4.1 filtering
 
-## Other work
+```bash
+SOURCE_RUN="$PROJECT_ROOT/filtering/family_batches11_14/final_jointcall_20261110_171610" \
+  bash JointCall_LocalV41_Final_20261110/run_local_v41_final.sh
+```
 
-- Pedigree classification, family recurrence, and NDD gene-list overlap: historical scripts in the server inventory.
-- Trio validation: pass a lab-only target TSV containing sample identifiers; never commit that table.
-- Exploratory ToppGene/HumanBase analysis was performed for a separate expression dataset, not this ClinVar shortlist.
+Use the intermediate audit, local evidence and original genotype VCF. Require maximum available gnomAD AF < 0.001, positive AN, joint filter PASS and full-cohort internal AF ≤ 0.015. At least one affected carrier required. Unobserved gnomAD and LCR/segdup/non-autosomal cases remain review candidates; failed joint gnomAD quality is excluded under the historical policy. Segregation is a supporting tier. Output: 5,067 PASS, 1,324 REVIEW, 7,733 EXCLUDE; 3,829 PASS genes. Detailed outputs and run manifests: see [PATHS.md](PATHS.md).
 
-The script source was recovered from the server, but these portable copies have not been fully rerun end-to-end after removing environment-specific paths and private identifiers. The original full-audit generator, source-reference configuration, and unrelated/sample QC generation remain lab-private inputs; they must be documented and tested for end-to-end replication. Internal AF uses the full cohort (0.015), not the unrelated-only AF; this and any downstream enrichment/statistical testing require a separately agreed analysis plan.
+## 5. ClinVar prioritization
+
+The November 19 extraction used the final audit and family-event table. The same original script is provided here:
+
+```bash
+source config/paths.env
+python3 scripts/05_clinvar_priority/filter_clinvar_plp_pass.py \
+  --audit "$FINAL_V41_AUDIT" --events "$FAMILY_EVENTS" --outdir "$CLINVAR_OUTDIR"
+```
+
+Exact Pathogenic and Likely_pathogenic PASS labels only; combined labels separate. Outputs: `ClinVar_P_or_LP_PASS_Variants.tsv` (331), `ClinVar_P_or_LP_PASS_Genes.tsv` (304). Gene summaries count distinct affected families; carrier observations are variant-person observations. The original extraction splits genes on semicolons; none of the 331 selected variants has comma-separated symbols.
+
+## 6. Trio and historical gene analyses
+
+Original server trio check:
+
+```bash
+python3 filtering/family_batches11_14/trio_validation_tools_20261110/validate_five_trios_from_vcf.py \
+  --outdir filtering/family_batches11_14/trio_five_read_qc_20261110
+```
+
+The public trio copy uses an external private target TSV rather than embedded identifiers. Four of five tested patterns were compatible in the VCF; read-alignment validation is not established. Earlier analyses include NDD overlap, gene recurrence across families, ClinVar disease annotations and de novo triage (stage 07 scripts). The lab-only family classification helper remains at `family_structure/scripts/family_analysis_td_updated_20261009.py`. ToppGene/HumanBase expression analysis was a separate project.
+
+## Scope
+
+The original finalizer and ClinVar selection were reproduced from saved intermediate tables. The public files retain the historical analysis rules, with path/identifier and reporting-only edits. No full upstream rerun or statistical association analysis is claimed.

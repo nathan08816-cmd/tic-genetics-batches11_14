@@ -14,3 +14,10 @@ ClinVar_exact_Likely_pathogenic_PASS_variants	109
 ClinVar_exact_P_or_LP_PASS_variants	331
 ClinVar_exact_P_or_LP_PASS_genes	304
 ClinVar_combined_label_additional_variants	189
+Singleton_families	346
+Simplex_families	166
+Other_trio_families	97
+Multiplex_families	7
+Other_families	43
+Informative_trios	169
+VCF_supported_preliminary_de_novo_variants	4
