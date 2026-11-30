@@ -1,6 +1,6 @@
 # Original script sources
 
-Original source locations are relative to the project directory unless noted. The duplicate packaged LoF script is identical to the main copy.
+Original source locations are relative to the project directory unless noted.
 
 | Original server path or source | Repository script |
 |---|---|
