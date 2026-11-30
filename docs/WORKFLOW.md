@@ -40,7 +40,6 @@ Use the intermediate audit, local evidence and original genotype VCF. Require ma
 
 ## 5. ClinVar prioritization
 
-The November 19 extraction was run locally, not on the lab server, using the final audit and family-event table. The same original script is provided here; the following command is an equivalent invocation:
 
 ```bash
 source config/paths.env
