@@ -25,6 +25,14 @@ The comprehensive intermediate audit retains all 14,124 variants and their evide
 - Missing gnomAD evidence, low-complexity/segmental-duplication regions and non-autosomal cases are reviewed; an affected carrier is required. Strict segregation is supporting evidence, not mandatory.
 - ClinVar shortlist: exact `Pathogenic` or `Likely_pathogenic` labels among PASS variants; combined labels tracked separately.
 
+## Filter classifications
+
+- **PASS:** At least one affected carrier, callable internal AF ≤ 0.015, observed gnomAD AF < 0.001 with positive AN and joint FILTER=PASS, and no region/ploidy review flag.
+- **REVIEW:** No definite exclusion criterion, but gnomAD evidence is absent/unmatched or its quality filter is missing, or the variant is in a low-complexity region, segmental duplication, or non-autosomal chromosome.
+- **EXCLUDE:** No affected carrier, no callable internal AF, internal AF > 0.015, gnomAD maximum AF ≥ 0.001 with passing quality, or a non-PASS gnomAD filter with usable population data.
+
+Family review is a separate segregation category and does not itself prevent PASS.
+
 ## Results
 
 | Metric | Count |

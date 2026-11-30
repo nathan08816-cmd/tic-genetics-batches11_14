@@ -36,11 +36,11 @@ SOURCE_RUN="$PROJECT_ROOT/filtering/family_batches11_14/final_jointcall_20261110
   bash JointCall_LocalV41_Final_20261110/run_local_v41_final.sh
 ```
 
-Use the intermediate audit, local evidence and original genotype VCF. Require maximum available gnomAD AF < 0.001, positive AN, joint filter PASS and full-cohort internal AF ≤ 0.015. At least one affected carrier required. Unobserved gnomAD and LCR/segdup/non-autosomal cases remain review candidates; failed joint gnomAD quality is excluded under the historical policy. Segregation is a supporting tier. Output: 5,067 PASS, 1,324 REVIEW, 7,733 EXCLUDE; 3,829 PASS genes. Detailed outputs and run manifests: see [PATHS.md](PATHS.md).
+Use the intermediate audit, local evidence and original genotype VCF. Require maximum available gnomAD AF < 0.001, positive AN, joint filter PASS and full-cohort internal AF ≤ 0.015. At least one affected carrier required. REVIEW includes unobserved/unmatched gnomAD alleles, missing gnomAD quality filters, and LCR/segdup/non-autosomal cases with no exclusion criterion. EXCLUDE includes no affected carrier, no callable internal AF, internal AF > 0.015, observed gnomAD AF ≥ 0.001 with passing quality, or a failed joint gnomAD quality filter with usable population evidence. Segregation is a supporting tier. Output: 5,067 PASS, 1,324 REVIEW, 7,733 EXCLUDE; 3,829 PASS genes. Detailed outputs and run manifests: see [PATHS.md](PATHS.md).
 
 ## 5. ClinVar prioritization
 
-The November 19 extraction used the final audit and family-event table. The same original script is provided here:
+The November 19 extraction was run locally, not on the lab server, using the final audit and family-event table. The same original script is provided here; the following command is an equivalent invocation:
 
 ```bash
 source config/paths.env
