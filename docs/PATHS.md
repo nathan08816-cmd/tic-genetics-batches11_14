@@ -33,9 +33,5 @@ The following paths are relative to `$PROJECT_ROOT` unless indicated.
 | Stage 04 PASS variant/gene lists | same directory: `jointcall_candidate_variants_final.tsv`, `jointcall_candidate_genes_final.tsv` |
 | Earlier NDD review | `filtering/family_batches11_14/batch11_style_review/` |
 | Trio VCF validation | `filtering/family_batches11_14/trio_five_read_qc_20261110/` |
-
-## ClinVar shortlist (Stage 05)
-
-The ClinVar extraction was performed locally, outside the lab server, on November 19 using the saved final audit and family-event table. The outputs are `ClinVar_P_or_LP_PASS_Variants.tsv` (331 variants) and `ClinVar_P_or_LP_PASS_Genes.tsv` (304 genes), retained in the `results/` directory of `TIC_ClinVar_PLP_Results_and_Workflow_20261119.zip`. There is no recorded server output location for these locally generated files. The original extraction script is included in the repository.
-
-These are recorded locations, not a live filesystem inspection. Detailed genetic data and private configuration stay within the authorized lab environment.
+| Stage 05 ClinVar P/LP variant list (331 variants; generated locally) | `filtering/family_batches11_14/clinvar_priority/ClinVar_P_or_LP_PASS_Variants.tsv` |
+| Stage 05 ClinVar P/LP gene list (304 genes; generated locally) | `filtering/family_batches11_14/clinvar_priority/ClinVar_P_or_LP_PASS_Genes.tsv` |
