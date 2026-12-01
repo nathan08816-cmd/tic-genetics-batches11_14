@@ -49,17 +49,3 @@ python3 scripts/05_clinvar_priority/filter_clinvar_plp_pass.py \
 
 Outputs: `ClinVar_P_or_LP_PASS_Variants.tsv` (331), `ClinVar_P_or_LP_PASS_Genes.tsv` (304). Gene summaries count distinct affected families; carrier observations are variant-person observations. 
 
-## 6. Trio and historical gene analyses
-
-Original server trio check:
-
-```bash
-python3 filtering/family_batches11_14/trio_validation_tools_20261110/validate_five_trios_from_vcf.py \
-  --outdir filtering/family_batches11_14/trio_five_read_qc_20261110
-```
-
-The public trio copy uses an external private target TSV rather than embedded identifiers. Four of five tested patterns were compatible in the VCF; read-alignment validation is not established. Earlier analyses include NDD overlap, gene recurrence across families, ClinVar disease annotations and de novo triage (stage 07 scripts). The lab-only family classification helper remains at `family_structure/scripts/family_analysis_td_updated_20261009.py`. ToppGene/HumanBase expression analysis was a separate project.
-
-## Scope
-
-The original finalizer and ClinVar selection were reproduced from saved intermediate tables. The public files retain the historical analysis rules, with path/identifier and reporting-only edits. No full upstream rerun or statistical association analysis is claimed.
