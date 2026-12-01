@@ -45,11 +45,3 @@ Family review is a separate segregation category and does not itself prevent PAS
 | ClinVar P/LP PASS variants / genes | 331 / 304 |
 | Preliminary de novo-compatible variants supported by VCF | 4 |
 
-[Commands](docs/WORKFLOW.md) · [Server paths](docs/PATHS.md) · [Source map](docs/SOURCE_MAP.md) · [Aggregate results](results/AGGREGATE_COUNTS.tsv)
-
-```bash
-cp config/paths.env.example config/paths.env
-# Set local base directories; keep config/paths.env private.
-bash workflow.sh --check
-bash workflow.sh --clinvar
-```
