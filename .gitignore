@@ -1,4 +1,4 @@
-# Cohort-level and restricted genetic data
+# Cohort-level and genetic data
 *.vcf
 *.vcf.gz
 *.bcf
