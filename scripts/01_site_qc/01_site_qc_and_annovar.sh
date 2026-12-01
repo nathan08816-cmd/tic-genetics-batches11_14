@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
+ 
 # Batch11–14 quality and ANNOVAR preparation (non-destructive).
 # Usage: bash 01_site_qc_and_annovar.sh qc
 #        ANNOVAR_DIR=/path/to/annovar HUMANDB=/path/to/humandb bash 01_site_qc_and_annovar.sh annotate
